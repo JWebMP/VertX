@@ -1,0 +1,22 @@
+{
+  "reflection": [
+    {
+      "type": "com.jwebmp.vertx.implementations.ReadableUserAgentProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.jwebmp.vertx.implementations.VertXStompEventBusBridgeIWebSocket",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ]
+}

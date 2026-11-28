@@ -1,6 +1,7 @@
 package com.jwebmp.vertx;
 
 import com.guicedee.client.utils.ClassLoading;
+import com.guicedee.client.utils.Discovery;
 
 import com.google.common.base.Strings;
 import com.google.inject.*;
@@ -24,8 +25,6 @@ import com.jwebmp.core.htmlbuilder.javascript.events.interfaces.IEvent;
 import com.jwebmp.core.services.IPage;
 import com.jwebmp.interception.services.AjaxCallIntercepter;
 import com.jwebmp.interception.services.DataCallIntercepter;
-import io.github.classgraph.ClassInfo;
-import io.github.classgraph.ScanResult;
 import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpServer;
 import io.vertx.core.http.HttpServerRequest;
@@ -35,9 +34,12 @@ import io.vertx.ext.web.RoutingContext;
 import lombok.extern.java.Log;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 
+import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
 import java.time.Duration;
+import java.util.Comparator;
+import java.util.List;
 import java.util.logging.Level;
 
 import static com.guicedee.client.IGuiceContext.get;
@@ -94,29 +96,40 @@ public class JWebMPVertx extends AbstractModule implements IGuiceModule<JWebMPVe
     @Override
     protected void configure() {
         super.configure();
-        if (Boolean.parseBoolean(Environment.getProperty("BIND_JW_PAGES", "true"))) {
-            ScanResult scanResult = IGuiceContext
-                    .instance()
-                    .getScanResult();
-
-            for (ClassInfo classInfo : scanResult.getClassesWithAnnotation(PageConfiguration.class)) {
-                if (classInfo.isAbstract() || classInfo.isInterface() || classInfo.isStatic()) {
-                    continue;
-                }
-
-                @SuppressWarnings("unchecked")
-                Class<IPage<?>> pageClass = (Class<IPage<?>>) ClassLoading.loadClass(classInfo);
-                PageConfiguration pc = pageClass.getAnnotation(PageConfiguration.class);
-                String url = pc.url();
-                if (Strings.isNullOrEmpty(url)) {
-                    url = "/";
-                }
-                bind(Key.get(IPage.class, Names.named(url)))
-                        .to(pageClass)
-                        .in(CallScope.class)
-                ;
-            }
+        for (Class<?> type : configuredPages()) {
+            @SuppressWarnings("unchecked")
+            Class<IPage<?>> pageClass = (Class<IPage<?>>) type;
+            bind(Key.get(IPage.class, Names.named(pageUrl(pageClass))))
+                    .to(pageClass)
+                    .in(CallScope.class);
         }
+    }
+
+    private static List<Class<?>> configuredPages() {
+        if (!Boolean.parseBoolean(Environment.getProperty("BIND_JW_PAGES", "true"))) {
+            return List.of();
+        }
+
+        // Retain the configured scan scope and ClassGraph ordering in scan mode.
+        var scan = Discovery.scanResult();
+        if (scan != null) {
+            return scan.getClassesWithAnnotation(PageConfiguration.class).stream()
+                    .filter(info -> !info.isAbstract() && !info.isInterface() && !info.isStatic())
+                    .<Class<?>>map(ClassLoading::loadClass)
+                    .toList();
+        }
+
+        return Discovery.annotatedClasses(PageConfiguration.class).stream()
+                .filter(IPage.class::isAssignableFrom)
+                .filter(Discovery::isConcrete)
+                .filter(type -> !Modifier.isStatic(type.getModifiers()))
+                .sorted(Comparator.comparing(Class::getName))
+                .toList();
+    }
+
+    private static String pageUrl(Class<?> pageClass) {
+        String url = pageClass.getAnnotation(PageConfiguration.class).url();
+        return Strings.isNullOrEmpty(url) ? "/" : url;
     }
 
     private void configureDataServlet(Router router) {
@@ -307,42 +320,25 @@ public class JWebMPVertx extends AbstractModule implements IGuiceModule<JWebMPVe
     }
 
     private void configurePageServlet(Router router) {
-        if (Boolean.parseBoolean(Environment.getProperty("BIND_JW_PAGES", "true"))) {
-            ScanResult scanResult = IGuiceContext
-                    .instance()
-                    .getScanResult();
+        for (Class<?> pageClass : configuredPages()) {
+            String url = pageUrl(pageClass);
+            router
+                    .getWithRegex(url + "*")
+                    .handler(routingContext -> {
+                        vertx.executeBlocking(() -> withCallScope(() -> {
+                            configureScopeProperties(routingContext);
+                            IPage<?> page = IGuiceContext.get(Key.get(IPage.class, Names.named(url)));
+                            String pageHtml = page.toString(true);
+                            routingContext
+                                    .response()
+                                    .putHeader(CONTENT_TYPE, HTML_HEADER_DEFAULT_CONTENT_TYPE);
+                            routingContext
+                                    .response()
+                                    .write(pageHtml, StandardCharsets.UTF_8.toString());
 
-            for (ClassInfo classInfo : scanResult.getClassesWithAnnotation(PageConfiguration.class)) {
-                if (classInfo.isAbstract() || classInfo.isInterface() || classInfo.isStatic()) {
-                    continue;
-                }
-
-                @SuppressWarnings("unchecked")
-                Class<IPage<?>> pageClass = (Class<IPage<?>>) ClassLoading.loadClass(classInfo);
-                PageConfiguration pc = pageClass.getAnnotation(PageConfiguration.class);
-                String url = pc.url();
-                if (Strings.isNullOrEmpty(url)) {
-                    url = "/";
-                }
-                String finalUrl = url;
-                router
-                        .getWithRegex(url + "*")
-                        .handler(routingContext -> {
-                            vertx.executeBlocking(() -> withCallScope(() -> {
-                                configureScopeProperties(routingContext);
-                                IPage<?> page = IGuiceContext.get(Key.get(IPage.class, Names.named(finalUrl)));
-                                String pageHtml = page.toString(true);
-                                routingContext
-                                        .response()
-                                        .putHeader(CONTENT_TYPE, HTML_HEADER_DEFAULT_CONTENT_TYPE);
-                                routingContext
-                                        .response()
-                                        .write(pageHtml, StandardCharsets.UTF_8.toString());
-
-                                return null;
-                            }, CallScopeSource.Http), false);
-                        });
-            }
+                            return null;
+                        }, CallScopeSource.Http), false);
+                    });
         }
     }
 

@@ -17,25 +17,24 @@ public class VertXStompEventBusBridgeIWebSocketTest {
         // Setup test data
         String testGroup = "testGroup";
         String expectedStompDestination = "/toStomp/" + testGroup;
-        
+
         // Create a test implementation that exposes the destination format
         TestStompEventBusBridge testBridge = new TestStompEventBusBridge();
-        
+
         // Get the actual destination
         String actualDestination = testBridge.getStompDestination(testGroup);
-        
+
         // Verify the destination format
-        assertEquals(expectedStompDestination, actualDestination, 
-                "The destination should have the STOMP prefix");
+        assertEquals(expectedStompDestination, actualDestination, "The destination should have the STOMP prefix");
     }
-    
+
     /**
      * Test implementation that exposes the destination format
      */
     private static class TestStompEventBusBridge extends VertXStompEventBusBridgeIWebSocket {
         /**
          * Exposes the STOMP destination format
-         * 
+         *
          * @param groupName The group name
          * @return The STOMP destination
          */

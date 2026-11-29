@@ -6,19 +6,15 @@ import io.smallrye.mutiny.Uni;
 
 import java.util.Set;
 
-public class JWebMPWebSocket implements IWebSocketMessageReceiver<Void, JWebMPWebSocket>
-{
+public class JWebMPWebSocket implements IWebSocketMessageReceiver<Void, JWebMPWebSocket> {
 
     @Override
-    public Set<String> messageNames()
-    {
+    public Set<String> messageNames() {
         return Set.of();
     }
 
     @Override
-    public Uni<Void> receiveMessage(WebSocketMessageReceiver<?> message) throws SecurityException
-    {
-        return Uni.createFrom()
-                  .voidItem();
+    public Uni<Void> receiveMessage(WebSocketMessageReceiver<?> message) throws SecurityException {
+        return Uni.createFrom().voidItem();
     }
 }

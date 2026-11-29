@@ -7,8 +7,7 @@ import io.vertx.core.Vertx;
 import com.google.inject.Inject;
 
 @CallScope
-public class VertXEventBusBridgeIWebSocket implements IGuicedWebSocket
-{
+public class VertXEventBusBridgeIWebSocket implements IGuicedWebSocket {
     @Inject
     private Vertx vertx;
 
@@ -16,35 +15,28 @@ public class VertXEventBusBridgeIWebSocket implements IGuicedWebSocket
     private CallScopeProperties callScopeProperties;
 
     @Override
-    public void addToGroup(String groupName) throws Exception
-    {
-        //do nothing, it is an event bus address
+    public void addToGroup(String groupName) throws Exception {
+        // do nothing, it is an event bus address
     }
 
     @Override
-    public void removeFromGroup(String groupName) throws Exception
-    {
-        //do nothing, it is an event bus address
+    public void removeFromGroup(String groupName) throws Exception {
+        // do nothing, it is an event bus address
     }
 
     @Override
-    public void broadcastMessage(String groupName, String message)
-    {
-        //send to event bus address
-        vertx.eventBus()
-             .publish(groupName, message);
+    public void broadcastMessage(String groupName, String message) {
+        // send to event bus address
+        vertx.eventBus().publish(groupName, message);
     }
 
     @Override
-    public void broadcastMessage(String message)
-    {
-        //broadcast to myself?
+    public void broadcastMessage(String message) {
+        // broadcast to myself?
     }
 
     @Override
-    public void broadcastMessageSync(String groupName, String message) throws Exception
-    {
-        vertx.eventBus()
-             .publish(groupName, message);
+    public void broadcastMessageSync(String groupName, String message) throws Exception {
+        vertx.eventBus().publish(groupName, message);
     }
 }

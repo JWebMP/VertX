@@ -6,16 +6,14 @@ import com.guicedee.client.scopes.CallScope;
 import com.guicedee.client.services.websocket.IGuicedWebSocket;
 import net.sf.uadetector.ReadableUserAgent;
 
-
-public class JWebMPVertxBinder extends AbstractModule implements IGuiceModule<JWebMPVertxBinder>
-{
+public class JWebMPVertxBinder extends AbstractModule implements IGuiceModule<JWebMPVertxBinder> {
 
     @Override
-    protected void configure()
-    {
-        bind(ReadableUserAgent.class).toProvider(ReadableUserAgentProvider.class)
-                                     .in(CallScope.class);
-        //bind(IGuicedWebSocket.class).to(VertXEventBusBridgeIWebSocket.class);
+    protected void configure() {
+        bind(ReadableUserAgent.class)
+                .toProvider(ReadableUserAgentProvider.class)
+                .in(CallScope.class);
+        // bind(IGuicedWebSocket.class).to(VertXEventBusBridgeIWebSocket.class);
         bind(IGuicedWebSocket.class).to(VertXStompEventBusBridgeIWebSocket.class);
 
         // Vert.x JSON is explicitly routed through the shared Guiced Jackson 3 mapper

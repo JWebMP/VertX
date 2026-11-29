@@ -8,7 +8,7 @@ import com.google.inject.ProvisionException;
 import com.guicedee.client.scopes.CallScopeProperties;
 import com.guicedee.client.IGuiceContext;
 import com.guicedee.client.scopes.CallScope;
-//import com.guicedee.client.scopes.CallScopeProperties;
+// import com.guicedee.client.scopes.CallScopeProperties;
 import com.jwebmp.core.base.ajax.AjaxCall;
 import com.jwebmp.core.base.ajax.HeadersDTO;
 import io.vertx.core.http.HttpServerRequest;
@@ -17,8 +17,7 @@ import net.sf.uadetector.*;
 import static com.guicedee.modules.services.jsonrepresentation.json.StaticStrings.STRING_EMPTY;
 
 @CallScope
-public class ReadableUserAgentProvider implements Provider<ReadableUserAgent>
-{
+public class ReadableUserAgentProvider implements Provider<ReadableUserAgent> {
     @Inject
     private UserAgentStringParser userAgentStringParser;
 
@@ -26,44 +25,43 @@ public class ReadableUserAgentProvider implements Provider<ReadableUserAgent>
     private CallScopeProperties callScopeProperties;
 
     @Override
-    public ReadableUserAgent get()
-    {
-        try
-        {
-            HttpServerRequest request = (HttpServerRequest) callScopeProperties.getProperties()
-                                                                               .get("HttpServerRequest");
+    public ReadableUserAgent get() {
+        try {
+            HttpServerRequest request =
+                    (HttpServerRequest) callScopeProperties.getProperties().get("HttpServerRequest");
             String headerInformation = request.getHeader("User-Agent");
-            if (!Strings.isNullOrEmpty(headerInformation))
-            {
+            if (!Strings.isNullOrEmpty(headerInformation)) {
                 ReadableUserAgent agent = userAgentStringParser.parse(headerInformation);
                 return agent;
             }
             return defaultAgent();
-        }
-        catch (ProvisionException | OutOfScopeException e)
-        {
-            try
-            {
+        } catch (ProvisionException | OutOfScopeException e) {
+            try {
                 AjaxCall<?> call = IGuiceContext.get(AjaxCall.class);
                 HeadersDTO headers = call.getHeaders();
-                if (!Strings.isNullOrEmpty(headers.useragent))
-                {
+                if (!Strings.isNullOrEmpty(headers.useragent)) {
                     ReadableUserAgent agent = userAgentStringParser.parse(headers.useragent);
                     return agent;
                 }
-            }
-            catch (Throwable T)
-            {
+            } catch (Throwable T) {
                 return defaultAgent();
             }
             return defaultAgent();
         }
     }
 
-    public static ReadableUserAgent defaultAgent()
-    {
-        return new UserAgent(DeviceCategory.EMPTY, UserAgentFamily.FIREFOX, STRING_EMPTY, STRING_EMPTY, OperatingSystem.EMPTY,
-                STRING_EMPTY, STRING_EMPTY,
-                UserAgentType.BROWSER, STRING_EMPTY, STRING_EMPTY, VersionNumber.UNKNOWN);
+    public static ReadableUserAgent defaultAgent() {
+        return new UserAgent(
+                DeviceCategory.EMPTY,
+                UserAgentFamily.FIREFOX,
+                STRING_EMPTY,
+                STRING_EMPTY,
+                OperatingSystem.EMPTY,
+                STRING_EMPTY,
+                STRING_EMPTY,
+                UserAgentType.BROWSER,
+                STRING_EMPTY,
+                STRING_EMPTY,
+                VersionNumber.UNKNOWN);
     }
 }

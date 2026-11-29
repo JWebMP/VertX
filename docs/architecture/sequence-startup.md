@@ -8,7 +8,7 @@ sequenceDiagram
     participant Config as JWebMPVertx (VertxHttpServerConfigurator)
     participant Vertx as Vert.x HTTP Server
 
-    Runtime->>Guice: Initialize injector (GuicedEE)
+    Runtime->>Guice: Initialize injector (Guiced)
     Guice->>Binder: Discover IGuiceModule (JPMS provides)
     Binder-->>Guice: Bind Vert.x/JWebMP components
     Guice->>Config: Discover VertxHttpServerConfigurator

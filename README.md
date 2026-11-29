@@ -8,8 +8,8 @@
 ![Vert.X 5](https://img.shields.io/badge/Vert.x-5%2B-green)
 ![Maven 4](https://img.shields.io/badge/Maven-4%2B-green)
 
-A portable connector between **JWebMP** and **Vert.x 5**, powered by [GuicedEE](https://github.com/GuicedEE).  
-Registers HTTP routes for page rendering, CSS delivery, AJAX event handling, data components, and internal scripts — all inside the GuicedEE call-scope model. WebSocket broadcasting is bridged through the Vert.x event bus (with optional STOMP destinations).
+A portable connector between **JWebMP** and **Vert.x 5**, powered by [Guiced](https://github.com/GuicedEE).  
+Registers HTTP routes for page rendering, CSS delivery, AJAX event handling, data components, and internal scripts — all inside the Guiced call-scope model. WebSocket broadcasting is bridged through the Vert.x event bus (with optional STOMP destinations).
 
 ## ✨ Features
 
@@ -21,7 +21,7 @@ Registers HTTP routes for page rendering, CSS delivery, AJAX event handling, dat
 - **WebSocket broadcasting** — `IGuicedWebSocket` bridged to the Vert.x event bus (direct or STOMP prefix)
 - **User-agent detection** — `ReadableUserAgent` provided per call-scope via UADetector
 - **Call-scope integration** — every HTTP handler enters a `CallScope`, populating `CallScopeProperties` with `RoutingContext`, request, response, and stream ID
-- **Jackson configuration** — Vert.x `DatabindCodec` mapper aligned with GuicedEE JSON conventions (quoted field names, single-quote tolerance)
+- **Jackson configuration** — Vert.x `DatabindCodec` mapper aligned with Guiced JSON conventions (quoted field names, single-quote tolerance)
 
 ## 📦 Installation
 
@@ -60,7 +60,7 @@ No manual registration is needed — the module is discovered automatically via 
 public class HomePage extends Page<HomePage> { }
 ```
 
-2. Start GuicedEE with Vert.x:
+2. Start Guiced with Vert.x:
 
 ```java
 IGuiceContext.instance().inject();   // discovers JWebMPVertx via SPI
@@ -144,7 +144,7 @@ Page binding can be disabled by setting `BIND_JW_PAGES=false` — useful when yo
 com.jwebmp.vertx
  ├── com.jwebmp.client          (JWebMP client library)
  ├── com.jwebmp.core            (JWebMP core — pages, events, AJAX)
- ├── com.guicedee.vertx.web     (GuicedEE Vert.x HTTP/Web layer)
+ ├── com.guicedee.vertx.web     (Guiced Vert.x HTTP/Web layer)
  ├── com.guicedee.guicedinjection (Guice DI + call scopes)
  ├── com.guicedee.jsonrepresentation (JSON/Jackson utilities)
  ├── io.vertx.core              (Vert.x runtime)
@@ -165,7 +165,7 @@ mvn clean install
 
 ## 🔄 CI
 
-GitHub Actions workflow at `.github/workflows/maven-publish.yml` (GuicedEE shared workflow).
+GitHub Actions workflow at `.github/workflows/maven-publish.yml` (Guiced shared workflow).
 
 Required secrets: `USERNAME`, `USER_TOKEN`, `SONA_USERNAME`, `SONA_PASSWORD`.
 
@@ -176,7 +176,7 @@ Required secrets: `USERNAME`, `USER_TOKEN`, `SONA_USERNAME`, `SONA_PASSWORD`.
 | Architecture diagrams | `docs/architecture/README.md` |
 | Prompt reference | `docs/PROMPT_REFERENCE.md` |
 | Rules submodule | `rules/README.md` |
-| GuicedEE Vert.x (consumers & publishers) | `../../GuicedEE/vertx/README.md` |
+| Guiced Vert.x (consumers & publishers) | `../../GuicedEE/vertx/README.md` |
 
 ## 🤝 Contributing
 

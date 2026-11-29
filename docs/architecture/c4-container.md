@@ -9,7 +9,7 @@ C4Container
     System_Boundary(app, "Host Application") {
         Container(webapp, "JWebMP App", "Java 25 / JWebMP Core", "Server-side UI composition")
         Container(bridge, "JWebMP Vert.X Library", "Java 25 / JPMS module com.jwebmp.vertx", "Provides Guice modules + Vertx HTTP configuration")
-        Container(guice, "Guice Injector", "GuicedEE", "Creates and wires components")
+        Container(guice, "Guice Injector", "Guiced", "Creates and wires components")
         ContainerDb(state, "Session/Request State", "In-memory", "Managed by JWebMP/Vert.x; no persistent DB observed")
     }
 

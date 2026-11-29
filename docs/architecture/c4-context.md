@@ -25,4 +25,4 @@ C4Context
     Rel(vertx, enduser, "Serves HTTP responses")
 ```
 
-Evidence: dependencies in `pom.xml` (Vert.x, GuicedEE, JWebMP) and services exported in `src/main/java/module-info.java`. Unknowns: detailed handlers/routes are not present in the repository.
+Evidence: dependencies in `pom.xml` (Vert.x, Guiced, JWebMP) and services exported in `src/main/java/module-info.java`. Unknowns: detailed handlers/routes are not present in the repository.

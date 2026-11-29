@@ -18,7 +18,7 @@ public class JWebMPVertxBinder extends AbstractModule implements IGuiceModule<JW
         //bind(IGuicedWebSocket.class).to(VertXEventBusBridgeIWebSocket.class);
         bind(IGuicedWebSocket.class).to(VertXStompEventBusBridgeIWebSocket.class);
 
-        // Vert.x JSON is explicitly routed through the shared GuicedEE Jackson 3 mapper
+        // Vert.x JSON is explicitly routed through the shared Guiced Jackson 3 mapper
         // via the io.vertx.core.spi.JsonFactory SPI (see com.guicedee.vertx), so the legacy
         // Jackson 2 DatabindCodec mapper no longer needs configuring here.
     }

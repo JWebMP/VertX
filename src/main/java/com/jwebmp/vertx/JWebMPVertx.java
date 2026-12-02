@@ -15,6 +15,7 @@ import com.guicedee.client.scopes.CallScopeSource;
 import com.guicedee.client.services.lifecycle.IGuiceModule;
 import com.guicedee.modules.services.jsonrepresentation.IJsonRepresentation;
 import com.guicedee.vertx.web.spi.VertxHttpServerConfigurator;
+import com.guicedee.vertx.web.spi.VertxRouterConfigurator;
 import com.jwebmp.core.annotations.PageConfiguration;
 import com.jwebmp.core.base.ajax.*;
 import com.jwebmp.core.base.interfaces.IComponentStyleBase;
@@ -86,8 +87,6 @@ public class JWebMPVertx extends AbstractModule implements IGuiceModule<JWebMPVe
         configureCSSServlet(router);
         configureAjaxReceiveServlet(router);
         configureInternalDataServlet(router);
-
-        configurePageServlet(router);
 
         return builder;
     }
@@ -318,28 +317,28 @@ public class JWebMPVertx extends AbstractModule implements IGuiceModule<JWebMPVe
         });
     }
 
-    private void configurePageServlet(Router router) {
-        for (Class<?> pageClass : configuredPages()) {
-            String url = pageUrl(pageClass);
-            router.getWithRegex(url + "*").handler(routingContext -> {
-                vertx.executeBlocking(
-                        () -> withCallScope(
-                                () -> {
-                                    configureScopeProperties(routingContext);
-                                    IPage<?> page = IGuiceContext.get(Key.get(IPage.class, Names.named(url)));
-                                    String pageHtml = page.toString(true);
-                                    routingContext.response().putHeader(CONTENT_TYPE, HTML_HEADER_DEFAULT_CONTENT_TYPE);
-                                    routingContext.response().write(pageHtml, StandardCharsets.UTF_8.toString());
-
-                                    return null;
-                                },
-                                CallScopeSource.Http),
-                        false);
-            });
+    /** Installs annotated pages on the same router that Guiced web attaches to the listener. */
+    public static final class PageRoutes implements VertxRouterConfigurator<PageRoutes> {
+        @Override
+        public Router builder(Router router) {
+            for (Class<?> pageClass : configuredPages()) {
+                String url = pageUrl(pageClass);
+                router.get(url).handler(ctx -> ctx.vertx()
+                        .executeBlocking(() -> withCallScope(() -> {
+                            configureScopeProperties(ctx);
+                            IPage<?> page = get(Key.get(IPage.class, Names.named(url)));
+                            return page.toString(true);
+                        }, CallScopeSource.Http), false)
+                        .onSuccess(html -> ctx.response()
+                                .putHeader(CONTENT_TYPE, HTML_HEADER_DEFAULT_CONTENT_TYPE)
+                                .end(html))
+                        .onFailure(ctx::fail));
+            }
+            return router;
         }
     }
 
-    private void configureScopeProperties(RoutingContext routingContext) {
+    private static void configureScopeProperties(RoutingContext routingContext) {
         CallScopeProperties callScopeProperties = IGuiceContext.get(CallScopeProperties.class);
         callScopeProperties.setSource(CallScopeSource.Http);
         callScopeProperties.getProperties().put("RoutingContext", routingContext);

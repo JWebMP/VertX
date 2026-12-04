@@ -49,6 +49,8 @@ module com.jwebmp.vertx {
 }
 ```
 
+The connector JAR includes native reflection metadata for the `JWebMPVertx.vertx` field. Guice uses this field to inject the Vert.x instance during router startup.
+
 ## 🚀 Quick Start
 
 No manual registration is needed — the module is discovered automatically via SPI when it appears on the module path.

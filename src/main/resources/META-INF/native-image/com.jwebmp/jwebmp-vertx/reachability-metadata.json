@@ -1,6 +1,10 @@
 {
   "reflection": [
     {
+      "type": "com.jwebmp.vertx.JWebMPVertx",
+      "fields": [{"name": "vertx"}]
+    },
+    {
       "type": "com.jwebmp.vertx.implementations.ReadableUserAgentProvider",
       "methods": [
         {

@@ -1,45 +1,60 @@
 package com.jwebmp.vertx.implementations;
 
+import com.google.inject.Guice;
+import io.vertx.core.Future;
+import io.vertx.core.Vertx;
+import io.vertx.core.eventbus.MessageConsumer;
 import org.junit.jupiter.api.Test;
 
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
-/**
- * Simple test for the VertXStompEventBusBridgeIWebSocket implementation
- */
-public class VertXStompEventBusBridgeIWebSocketTest {
-
-    /**
-     * Test that verifies the STOMP destination format
-     */
+class VertXStompEventBusBridgeIWebSocketTest {
     @Test
-    public void testStompDestinationFormat() {
-        // Setup test data
-        String testGroup = "testGroup";
-        String expectedStompDestination = "/toStomp/" + testGroup;
+    void publishesBothBroadcastVariantsToTheMatchingStompGroup() throws Exception {
+        Vertx vertx = Vertx.vertx();
+        try {
+            var injector = Guice.createInjector(binder -> binder.bind(Vertx.class).toInstance(vertx));
+            var bridge = injector.getInstance(VertXStompEventBusBridgeIWebSocket.class);
 
-        // Create a test implementation that exposes the destination format
-        TestStompEventBusBridge testBridge = new TestStompEventBusBridge();
+            BlockingQueue<String> orders = new LinkedBlockingQueue<>();
+            BlockingQueue<String> inventory = new LinkedBlockingQueue<>();
+            BlockingQueue<String> rawAddress = new LinkedBlockingQueue<>();
+            var ordersConsumer = subscribe(vertx, "/toStomp/orders", orders);
+            var inventoryConsumer = subscribe(vertx, "/toStomp/inventory", inventory);
+            var rawConsumer = subscribe(vertx, "orders", rawAddress);
 
-        // Get the actual destination
-        String actualDestination = testBridge.getStompDestination(testGroup);
+            bridge.broadcastMessage("orders", "{\"status\":\"accepted\"}");
+            bridge.broadcastMessageSync("orders", "{\"status\":\"shipped\"}");
+            bridge.broadcastMessage("inventory", "{\"available\":7}");
 
-        // Verify the destination format
-        assertEquals(expectedStompDestination, actualDestination, "The destination should have the STOMP prefix");
+            assertEquals("{\"status\":\"accepted\"}", orders.poll(5, TimeUnit.SECONDS));
+            assertEquals("{\"status\":\"shipped\"}", orders.poll(5, TimeUnit.SECONDS));
+            assertEquals("{\"available\":7}", inventory.poll(5, TimeUnit.SECONDS));
+            assertNull(orders.poll(200, TimeUnit.MILLISECONDS), "Inventory must stay in its own group");
+            assertNull(inventory.poll(200, TimeUnit.MILLISECONDS), "Order updates must stay in their own group");
+            assertNull(rawAddress.poll(200, TimeUnit.MILLISECONDS), "STOMP broadcasts require the prefixed address");
+
+            await(ordersConsumer.unregister());
+            await(inventoryConsumer.unregister());
+            await(rawConsumer.unregister());
+        } finally {
+            await(vertx.close());
+        }
     }
 
-    /**
-     * Test implementation that exposes the destination format
-     */
-    private static class TestStompEventBusBridge extends VertXStompEventBusBridgeIWebSocket {
-        /**
-         * Exposes the STOMP destination format
-         *
-         * @param groupName The group name
-         * @return The STOMP destination
-         */
-        public String getStompDestination(String groupName) {
-            return "/toStomp/" + groupName;
-        }
+    private static MessageConsumer<String> subscribe(Vertx vertx, String address, BlockingQueue<String> messages)
+            throws Exception {
+        var consumer = vertx.eventBus().<String>localConsumer(address, message -> messages.add(message.body()));
+        await(consumer.completion());
+        return consumer;
+    }
+
+    private static void await(Future<Void> operation) throws Exception {
+        operation.toCompletionStage().toCompletableFuture().get(5, TimeUnit.SECONDS);
     }
 }

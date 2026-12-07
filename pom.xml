@@ -11,9 +11,9 @@
     <artifactId>jwebmp-vertx</artifactId>
     <packaging>jar</packaging>
     <version>2.0.3-SNAPSHOT</version>
-    <name>JWebMP Vert.X</name>
+    <name>JWebMP Vert.x</name>
     <url>https://github.com/JWebMP/VertX</url>
-    <description>A portable connector for JWebMP and Vert.x</description>
+    <description>Integrates JWebMP page rendering and AJAX endpoints with Vert.x Web and routes group broadcasts through the Vert.x event bus and STOMP.</description>
 
     <dependencies>
 

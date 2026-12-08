@@ -9,19 +9,14 @@
 ![Maven 4](https://img.shields.io/badge/Maven-4%2B-green)
 
 A portable connector between **JWebMP** and **Vert.x 5**, powered by [Guiced](https://github.com/GuicedEE).  
-Registers HTTP routes for page rendering, CSS delivery, AJAX event handling, data components, and internal scripts — all inside the Guiced call-scope model. WebSocket broadcasting is bridged through the Vert.x event bus (with optional STOMP destinations).
+Registers annotated page routes on the Guiced Vert.x Web router and publishes group broadcasts to the Vert.x event bus. Applications can register their own HTTP and WebSocket routes on the same router.
 
 ## ✨ Features
 
 - **Automatic page routing** — classes annotated with `@PageConfiguration` are discovered at startup and served as Vert.x routes
-- **AJAX event pipeline** — fully reactive request → deserialise → intercept → `fireEvent()` → JSON response, with 10-second timeout and structured error handling
-- **Data component servlet** — serves `IDataComponent.renderData()` results as JSON
-- **CSS endpoint** — renders page-level CSS on demand
-- **Site-loader script** — template-driven JS bootstrap (`siteloader.js`) with server address, page class, user-agent, and referrer placeholders
 - **WebSocket broadcasting** — `IGuicedWebSocket` bridged to the Vert.x event bus (direct or STOMP prefix)
 - **User-agent detection** — `ReadableUserAgent` provided per call-scope via UADetector
-- **Call-scope integration** — every HTTP handler enters a `CallScope`, populating `CallScopeProperties` with `RoutingContext`, request, response, and stream ID
-- **Jackson configuration** — Vert.x `DatabindCodec` mapper aligned with Guiced JSON conventions (quoted field names, single-quote tolerance)
+- **Call-scope integration** — the page handler populates `CallScopeProperties` with the `RoutingContext`, request, response, and stream ID
 
 ## 📦 Installation
 
@@ -45,6 +40,7 @@ module com.jwebmp.vertx {
     requires transitive com.guicedee.jsonrepresentation;
 
     provides IGuiceModule      with JWebMPVertx, JWebMPVertxBinder;
+    provides VertxRouterConfigurator with JWebMPVertx.PageRoutes;
     provides VertxHttpServerConfigurator with JWebMPVertx;
 }
 ```
@@ -68,12 +64,7 @@ public class HomePage extends Page<HomePage> { }
 IGuiceContext.instance().inject();   // discovers JWebMPVertx via SPI
 ```
 
-3. Vert.x routes are registered automatically:
-   - `GET /` — serves `HomePage`
-   - `GET /jwscr` — site-loader bootstrap script
-   - `POST /jwajax` — AJAX event receiver
-   - `GET /jwdata` — data component endpoint
-   - `GET /jwcss` — CSS endpoint
+3. Send `GET /` to render `HomePage`. Register a Guiced `VertxRouterConfigurator` to add application routes to the [Vert.x Web router](https://vertx.io/docs/vertx-web/java/).
 
 ## 🏗️ Architecture
 
@@ -81,11 +72,9 @@ IGuiceContext.instance().inject();   // discovers JWebMPVertx via SPI
 
 | Route | Method | Handler | Purpose |
 |---|---|---|---|
-| `@PageConfiguration.url()` | GET | `configurePageServlet` | Renders the annotated `IPage` as HTML |
-| `/jwajax` | POST | `configureAjaxReceiveServlet` | Processes AJAX event calls reactively |
-| `/jwdata` | GET | `configureDataServlet` | Serves `IDataComponent` JSON |
-| `/jwcss` | GET | `configureCSSServlet` | Renders page-level CSS |
-| `/jwscr` | GET | `configureInternalDataServlet` | Serves the site-loader JS template |
+| `@PageConfiguration.url()` | GET | `JWebMPVertx.PageRoutes` | Renders the annotated `IPage` as HTML |
+
+The active router leaves the legacy `/jwajax`, `/jwdata`, `/jwcss`, and `/jwscr` paths unregistered. JWebMP Angular sends its events through that plugin's STOMP bridge.
 
 ### Request Lifecycle
 
@@ -95,21 +84,8 @@ HTTP Request
      └─ Route handler
          └─ CallScope enter
              ├─ CallScopeProperties populated (RoutingContext, request, response, streamId)
-             ├─ Handler logic (page render / AJAX / data / CSS / script)
+             ├─ Render the page
              └─ CallScope exit
-```
-
-### AJAX Flow (Reactive)
-
-```
-POST /jwajax
- └─ bodyHandler (event loop)
-     ├─ Deserialise AjaxCall from JSON
-     ├─ Resolve event class → IEvent
-     ├─ Run AjaxCallInterceptors
-     └─ triggerEvent.fireEvent(call, response)   → Uni
-         ├─ onItem  → write JSON response
-         └─ onFailure → structured error JSON (InvalidRequestException or generic)
 ```
 
 ### WebSocket Broadcasting
@@ -125,8 +101,9 @@ Two `IGuicedWebSocket` implementations bridge JWebMP WebSocket messages to the V
 
 | Class | Role |
 |---|---|
-| `JWebMPVertx` | Main Guice module + `VertxHttpServerConfigurator` — registers all routes and binds `@PageConfiguration` pages |
-| `JWebMPVertxBinder` | Secondary Guice module — binds `ReadableUserAgent` provider, `IGuicedWebSocket`, and configures Jackson |
+| `JWebMPVertx` | Binds `@PageConfiguration` pages through Guice |
+| `JWebMPVertx.PageRoutes` | Registers configured pages on the active router |
+| `JWebMPVertxBinder` | Binds the `ReadableUserAgent` provider and the default WebSocket broadcast bridge |
 | `JWebMPWebSocket` | `IWebSocketMessageReceiver` stub (placeholder for custom message handling) |
 | `ReadableUserAgentProvider` | Call-scoped provider that parses `User-Agent` from `HttpServerRequest` or `AjaxCall` headers |
 | `VertXEventBusBridgeIWebSocket` | Broadcasts to raw event bus addresses |
@@ -158,7 +135,7 @@ com.jwebmp.vertx
 ## 🛠️ Build
 
 - **Java**: 25 LTS
-- **Maven**: inherits `com.jwebmp:parent:2.0.0-SNAPSHOT`
+- **Maven**: inherits `com.jwebmp:parent:2.0.3-SNAPSHOT`
 - **JPMS**: module descriptor at `src/main/java/module-info.java`
 
 ```bash
